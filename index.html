@@ -480,6 +480,50 @@ window.SUPABASE_CONFIG = {
     function MainApp({ session, onLogout }) {
       const initialWs = useMemo(() => readInitialWorkspace(session?.userId), [session?.userId]);
       const [activeTab, setActiveTab] = useState('dashboard');
+      const isAdmin = session?.email?.toLowerCase() === 'betelofortevictor@gmail.com';
+      const [adminLicenses, setAdminLicenses] = useState([]);
+      const [adminLoading, setAdminLoading] = useState(false);
+      const [adminSearch, setAdminSearch] = useState('');
+      const [adminMsg, setAdminMsg] = useState('');
+
+      const loadAdminLicenses = async () => {
+        if (!isAdmin || !supabaseClient) return;
+        setAdminLoading(true);
+        setAdminMsg('');
+        try {
+          const { data, error } = await supabaseClient.rpc('admin_list_licenses');
+          if (error) throw error;
+          setAdminLicenses(data || []);
+        } catch (err) {
+          setAdminMsg('Erro ao carregar: ' + (err.message || 'Tente novamente.'));
+        } finally {
+          setAdminLoading(false);
+        }
+      };
+
+      const handleAdminAction = async (userId, action, label) => {
+        if (!isAdmin || !supabaseClient) return;
+        setAdminLoading(true);
+        setAdminMsg('');
+        try {
+          const { error } = await supabaseClient.rpc('admin_update_license', {
+            p_user_id: userId,
+            p_action: action
+          });
+          if (error) throw error;
+          setAdminMsg('Atualizado: ' + label);
+          await loadAdminLicenses();
+        } catch (err) {
+          setAdminMsg('Erro: ' + (err.message || 'Sem permissão.'));
+          setAdminLoading(false);
+        }
+      };
+
+      useEffect(() => {
+        if (isAdmin && activeTab === 'admin') {
+          loadAdminLicenses();
+        }
+      }, [isAdmin, activeTab]);
       const [isOnline, setIsOnline] = useState(navigator.onLine);
       const [forceOfflineMode, setForceOfflineMode] = useState(false);
 
@@ -1085,7 +1129,8 @@ window.SUPABASE_CONFIG = {
         { id: 'proforma', label: 'Fatura Proforma' },
         { id: 'inventory', label: 'Estoque & Catálogo' },
         { id: 'cash', label: 'Caixa & Histórico' },
-        { id: 'categories', label: 'Categorias de Produtos' }
+        { id: 'categories', label: 'Categorias de Produtos' },
+        ...(isAdmin ? [{ id: 'admin', label: 'Painel Admin' }] : [])
       ];
 
       return (
@@ -1970,6 +2015,125 @@ window.SUPABASE_CONFIG = {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            )}
+                      {isAdmin && activeTab === 'admin' && (
+              <div className="space-y-5">
+                <div className="bg-slate-950 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-slate-800">
+                  <div>
+                    <h2 className="text-lg font-extrabold">Painel Admin — Gestão de Licenças</h2>
+                    <p className="text-xs text-slate-400">Controlo protegido por servidor Supabase (Zero Trust)</p>
+                  </div>
+                  <button
+                    onClick={loadAdminLicenses}
+                    disabled={adminLoading}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold disabled:opacity-50"
+                  >
+                    {adminLoading ? 'A atualizar...' : 'Atualizar Lista'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div className="bg-white rounded-2xl p-4 border border-slate-200">
+                    <div className="text-xs text-slate-500 font-semibold">Total de Contas</div>
+                    <div className="text-2xl font-extrabold text-slate-900 mt-1">{adminLicenses.length}</div>
+                  </div>
+                  <div className="bg-white rounded-2xl p-4 border border-slate-200">
+                    <div className="text-xs text-emerald-700 font-semibold">Ativos / Dentro do Prazo</div>
+                    <div className="text-2xl font-extrabold text-emerald-600 mt-1">
+                      {adminLicenses.filter((u) => u.is_active && (!u.expires_at || new Date(u.expires_at).getTime() > Date.now())).length}
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-2xl p-4 border border-slate-200">
+                    <div className="text-xs text-red-700 font-semibold">Expirados / Bloqueados</div>
+                    <div className="text-2xl font-extrabold text-red-600 mt-1">
+                      {adminLicenses.filter((u) => !u.is_active || (u.expires_at && new Date(u.expires_at).getTime() <= Date.now())).length}
+                    </div>
+                  </div>
+                </div>
+
+                {adminMsg && (
+                  <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-bold">
+                    {adminMsg}
+                  </div>
+                )}
+
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4">
+                  <input
+                    type="text"
+                    placeholder="Procurar por e-mail ou contacto..."
+                    value={adminSearch}
+                    onChange={(e) => setAdminSearch(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  />
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-xs text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200 text-slate-500 uppercase">
+                          <th className="py-2.5 pr-3">Cliente</th>
+                          <th className="py-2.5 pr-3">Plano</th>
+                          <th className="py-2.5 pr-3">Estado / Tempo</th>
+                          <th className="py-2.5">Ações Rápidas</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {adminLicenses
+                          .filter((u) => {
+                            const q = adminSearch.trim().toLowerCase();
+                            if (!q) return true;
+                            return (u.email || '').toLowerCase().includes(q) || (u.phone || '').toLowerCase().includes(q);
+                          })
+                          .map((u) => {
+                            const diffMs = u.expires_at ? new Date(u.expires_at).getTime() - Date.now() : null;
+                            const expired = diffMs !== null && diffMs <= 0;
+                            let tempoTexto = 'Vitalício';
+                            if (!u.is_active) tempoTexto = 'Bloqueado';
+                            else if (expired) tempoTexto = 'Expirado';
+                            else if (diffMs !== null) {
+                              const mins = Math.floor(diffMs / 60000);
+                              const dias = Math.floor(mins / 1440);
+                              const horas = Math.floor((mins % 1440) / 60);
+                              const restMins = mins % 60;
+                              tempoTexto = dias > 0 ? `Faltam ${dias}d ${horas}h` : horas > 0 ? `Faltam ${horas}h ${restMins}m` : `Faltam ${restMins}m`;
+                            }
+                            const isSelf = u.email?.toLowerCase() === 'betelofortevictor@gmail.com';
+                            return (
+                              <tr key={u.user_id} className="hover:bg-slate-50">
+                                <td className="py-3 pr-3">
+                                  <div className="font-bold text-slate-900">{u.email}</div>
+                                  <div className="text-slate-500">{u.phone || 'Sem contacto'}</div>
+                                </td>
+                                <td className="py-3 pr-3 font-semibold text-slate-700">{u.plan}</td>
+                                <td className="py-3 pr-3">
+                                  <span className={`inline-block px-2.5 py-1 rounded-full font-bold ${
+                                    !u.is_active || expired
+                                      ? 'bg-red-100 text-red-700'
+                                      : diffMs === null || diffMs > 86400000
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}>
+                                    {tempoTexto}
+                                  </span>
+                                </td>
+                                <td className="py-3">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    <button onClick={() => handleAdminAction(u.user_id, 'activate_30d', u.email + ' -> 30 dias')} disabled={adminLoading} className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">+30 Dias</button>
+                                    <button onClick={() => handleAdminAction(u.user_id, 'activate_1y', u.email + ' -> 1 Ano')} disabled={adminLoading} className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold">+1 Ano</button>
+                                    <button onClick={() => handleAdminAction(u.user_id, 'activate_lifetime', u.email + ' -> Vitalício')} disabled={adminLoading} className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold">Vitalício</button>
+                                    <button onClick={() => handleAdminAction(u.user_id, 'extend_2h', u.email + ' -> +2h Teste')} disabled={adminLoading} className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold">+2h</button>
+                                    {!isSelf && (
+                                      <button onClick={() => handleAdminAction(u.user_id, 'block', u.email + ' -> Bloqueado')} disabled={adminLoading} className="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold">Bloquear</button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             )}
