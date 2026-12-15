@@ -242,9 +242,9 @@ window.SUPABASE_CONFIG = {
             .eq('user_id', user.id)
             .maybeSingle();
           if (licErr) throw licErr;
-          if (lic && !lic.is_active) {
+          if (!lic || !lic.is_active || (lic.expires_at && new Date(lic.expires_at).getTime() <= Date.now())) {
             await supabaseClient.auth.signOut();
-            setErrorMsg('A sua licença está desativada ou expirada. Contacte o administrador.');
+            setErrorMsg('A sua licença ou teste de 2 horas expirou. Contacte o administrador para ativar o seu plano.');
             setLoading(false);
             return;
           }
@@ -253,7 +253,8 @@ window.SUPABASE_CONFIG = {
             email: user.email,
             operatorName: user.user_metadata?.operatorName || user.email.split('@')[0],
             phone: lic?.phone || user.user_metadata?.phone || '',
-            plan: lic?.plan || 'Profissional'
+            plan: lic?.plan || 'Profissional',
+            expiresAt: lic?.expires_at || null
           };
           localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sess));
           onAuthenticated(sess);
@@ -282,14 +283,9 @@ window.SUPABASE_CONFIG = {
         }
         setLoading(true);
         try {
-          // Verifica whitelist ANTES de chamar signUp para não gastar cota de e-mail com curiosos
-          const { data: isAllowed, error: rpcErr } = await supabaseClient.rpc('check_client_authorized', {
-            p_email: email.trim(),
-            p_phone: normalizePhone(phone)
-          });
-          if (rpcErr) throw rpcErr;
-          if (!isAllowed) {
-            setErrorMsg('Este e-mail ou contacto ainda não está autorizado. Solicite a ativação da licença ao fornecedor.');
+          // Trava de dispositivo: impede múltiplos testes grátis no mesmo aparelho
+          if (localStorage.getItem('gestorpro_trial_used_v1') === '1') {
+            setErrorMsg('Este dispositivo já utilizou o teste gratuito de 2 horas. Faça login ou contacte o suporte para ativar um plano.');
             setLoading(false);
             return;
           }
@@ -305,6 +301,7 @@ window.SUPABASE_CONFIG = {
             }
           });
           if (error) throw error;
+          localStorage.setItem('gestorpro_trial_used_v1', '1');
 
           if (data.session && data.user) {
             const { data: lic, error: licErr } = await supabaseClient
@@ -313,9 +310,9 @@ window.SUPABASE_CONFIG = {
               .eq('user_id', data.user.id)
               .maybeSingle();
             if (licErr) throw licErr;
-            if (lic && !lic.is_active) {
+            if (!lic || !lic.is_active || (lic.expires_at && new Date(lic.expires_at).getTime() <= Date.now())) {
               await supabaseClient.auth.signOut();
-              setErrorMsg('A sua licença está desativada ou expirada. Contacte o administrador.');
+              setErrorMsg('A sua licença ou teste de 2 horas expirou. Contacte o administrador.');
               setMode('login');
               setLoading(false);
               return;
@@ -325,7 +322,8 @@ window.SUPABASE_CONFIG = {
               email: data.user.email,
               operatorName: operatorName.trim() || data.user.email.split('@')[0],
               phone: lic?.phone || normalizePhone(phone),
-              plan: lic?.plan || 'Profissional'
+              plan: lic?.plan || 'Teste 2 Horas',
+              expiresAt: lic?.expires_at || null
             };
             localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sess));
             onAuthenticated(sess);
@@ -683,6 +681,14 @@ window.SUPABASE_CONFIG = {
         if (!supabaseClient || !session?.userId) return;
         let active = true;
         const verifyAccessNow = async () => {
+          if (session?.expiresAt && new Date(session.expiresAt).getTime() <= Date.now()) {
+            if (!active) return;
+            localStorage.removeItem(AUTH_STORAGE_KEY);
+            try { await supabaseClient.auth.signOut(); } catch {}
+            alert('O seu teste gratuito de 2 horas terminou! Contacte o administrador para ativar o seu plano.');
+            onLogout();
+            return;
+          }
           if (!navigator.onLine) return;
           try {
             const { data, error } = await supabaseClient.auth.getUser();
@@ -696,10 +702,10 @@ window.SUPABASE_CONFIG = {
             }
             const { data: lic } = await supabaseClient
               .from('user_licenses')
-              .select('is_active')
+              .select('is_active, expires_at')
               .eq('user_id', data.user.id)
               .maybeSingle();
-            if (lic && !lic.is_active) {
+            if (!lic || !lic.is_active || (lic.expires_at && new Date(lic.expires_at).getTime() <= Date.now())) {
               if (!active) return;
               localStorage.removeItem(AUTH_STORAGE_KEY);
               try { await supabaseClient.auth.signOut(); } catch {}
@@ -2509,10 +2515,10 @@ window.SUPABASE_CONFIG = {
               const u = data.user;
               const { data: lic } = await supabaseClient
                 .from('user_licenses')
-                .select('is_active, phone, plan')
+                .select('is_active, phone, plan, expires_at')
                 .eq('user_id', u.id)
                 .maybeSingle();
-              if (lic && !lic.is_active) {
+              if (!lic || !lic.is_active || (lic.expires_at && new Date(lic.expires_at).getTime() <= Date.now())) {
                 localStorage.removeItem(AUTH_STORAGE_KEY);
                 try { await supabaseClient.auth.signOut(); } catch {}
                 setBooting(false);
@@ -2524,7 +2530,8 @@ window.SUPABASE_CONFIG = {
                 email: u.email,
                 operatorName: u.user_metadata?.operatorName || cached.operatorName || u.email.split('@')[0],
                 phone: lic?.phone || u.user_metadata?.phone || cached.phone || '',
-                plan: lic?.plan || cached.plan || 'Profissional'
+                plan: lic?.plan || cached.plan || 'Profissional',
+                expiresAt: lic?.expires_at || null
               };
               localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(sess));
               setSession(sess);
@@ -2535,7 +2542,7 @@ window.SUPABASE_CONFIG = {
               const raw = localStorage.getItem(AUTH_STORAGE_KEY);
               if (raw) {
                 const parsed = JSON.parse(raw);
-                if (parsed?.userId) setSession(parsed);
+                if (parsed?.userId && (!parsed.expiresAt || new Date(parsed.expiresAt).getTime() > Date.now())) setSession(parsed);
               }
             }
           } catch {}
