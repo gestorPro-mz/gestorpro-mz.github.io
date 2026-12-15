@@ -736,7 +736,12 @@ window.SUPABASE_CONFIG = {
           if (!navigator.onLine) return;
           try {
             const { data, error } = await supabaseClient.auth.getUser();
-            if (error || !data?.user) {
+            if (error) {
+              const msg = (error.message || '').toLowerCase();
+              const isAuthInvalid = error.status === 401 || error.status === 403 || msg.includes('does not exist') || msg.includes('invalid') || msg.includes('expired') || msg.includes('jwt');
+              if (!isAuthInvalid) return;
+            }
+            if (!data?.user) {
               if (!active) return;
               localStorage.removeItem(AUTH_STORAGE_KEY);
               try { await supabaseClient.auth.signOut(); } catch {}
