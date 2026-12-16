@@ -193,7 +193,7 @@
           const { data, error } = await supabaseClient.auth.signUp({
             email: email.trim(),
             password,
-            options: { data: { operatorName: operatorName.trim() || email.split('@')[0], phone: normalizePhone(phone) } }
+            options: { data: { operatorName: operatorName.trim() || email.split('@')[0], phone: normalizePhone(phone), app: 'salao' } }
           });
           if (error) throw error;
           localStorage.setItem(TRIAL_DEVICE_KEY, '1');

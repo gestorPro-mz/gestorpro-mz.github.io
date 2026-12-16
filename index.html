@@ -297,7 +297,8 @@ window.SUPABASE_CONFIG = {
             options: {
               data: {
                 operatorName: operatorName.trim() || email.split('@')[0],
-                phone: normalizePhone(phone)
+                phone: normalizePhone(phone),
+                app: 'comercial'
               }
             }
           });
@@ -497,6 +498,8 @@ window.SUPABASE_CONFIG = {
       const [adminLoading, setAdminLoading] = useState(false);
       const [adminSearch, setAdminSearch] = useState('');
       const [adminMsg, setAdminMsg] = useState('');
+      const [adminTab, setAdminTab] = useState('all');
+      const [adminAppFilter, setAdminAppFilter] = useState('all');
 
       const loadAdminLicenses = async () => {
         if (!isAdmin || !supabaseClient) return;
@@ -1252,19 +1255,74 @@ window.SUPABASE_CONFIG = {
               )}
 
               <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
-                <input
-                  type="text"
-                  placeholder="Procurar cliente por e-mail ou telefone..."
-                  value={adminSearch}
-                  onChange={(e) => setAdminSearch(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
-                />
+                {(() => {
+                  const getCat = (u) => {
+                    if (!u.is_active) return 'blocked';
+                    const exp = u.expires_at && new Date(u.expires_at).getTime() <= Date.now();
+                    if (exp) return 'expired';
+                    const p = (u.plan || '').toLowerCase();
+                    if (p.includes('mensal')) return 'monthly';
+                    if (p.includes('anual') || p.includes('vital')) return 'annual';
+                    return 'trial';
+                  };
+                  const counts = {
+                    all: adminLicenses.length,
+                    trial: adminLicenses.filter((u) => getCat(u) === 'trial').length,
+                    monthly: adminLicenses.filter((u) => getCat(u) === 'monthly').length,
+                    annual: adminLicenses.filter((u) => getCat(u) === 'annual').length,
+                    expired: adminLicenses.filter((u) => getCat(u) === 'expired').length,
+                    blocked: adminLicenses.filter((u) => getCat(u) === 'blocked').length
+                  };
+                  const tabs = [
+                    ['all', `Todos (${counts.all})`],
+                    ['trial', `⏱️ Teste 2h (${counts.trial})`],
+                    ['monthly', `📅 Mensal (${counts.monthly})`],
+                    ['annual', `⭐ Anual / Vitalício (${counts.annual})`],
+                    ['expired', `⌛ Expirados (${counts.expired})`],
+                    ['blocked', `🚫 Bloqueados (${counts.blocked})`]
+                  ];
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {tabs.map(([id, label]) => (
+                          <button
+                            key={id}
+                            onClick={() => setAdminTab(id)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition ${adminTab === id ? 'bg-slate-950 text-white border-slate-950' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap gap-2 items-center">
+                        <input
+                          type="text"
+                          placeholder="Procurar cliente por e-mail ou telefone..."
+                          value={adminSearch}
+                          onChange={(e) => setAdminSearch(e.target.value)}
+                          className="flex-1 min-w-[200px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+                        />
+                        <div className="flex gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                          {[['all', 'Todos Apps'], ['comercial', '🏪 Lojas'], ['salao', '💇 Salão']].map(([k, lbl]) => (
+                            <button
+                              key={k}
+                              onClick={() => setAdminAppFilter(k)}
+                              className={`px-3 py-1.5 rounded-lg transition ${adminAppFilter === k ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500'}`}
+                            >
+                              {lbl}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 text-slate-500 uppercase">
-                        <th className="py-2.5 pr-3">Cliente</th>
+                        <th className="py-2.5 pr-3">Cliente & Origem</th>
                         <th className="py-2.5 pr-3">Plano</th>
                         <th className="py-2.5 pr-3">Estado / Tempo</th>
                         <th className="py-2.5">Ações Rápidas</th>
@@ -1273,6 +1331,14 @@ window.SUPABASE_CONFIG = {
                     <tbody className="divide-y divide-slate-100">
                       {adminLicenses
                         .filter((u) => {
+                          if (adminTab !== 'all') {
+                            const cat = !u.is_active ? 'blocked' : (u.expires_at && new Date(u.expires_at).getTime() <= Date.now()) ? 'expired' : (u.plan || '').toLowerCase().includes('mensal') ? 'monthly' : ((u.plan || '').toLowerCase().includes('anual') || (u.plan || '').toLowerCase().includes('vital')) ? 'annual' : 'trial';
+                            if (cat !== adminTab) return false;
+                          }
+                          if (adminAppFilter !== 'all') {
+                            const orig = u.app_origin || 'comercial';
+                            if (orig !== adminAppFilter) return false;
+                          }
                           const q = adminSearch.trim().toLowerCase();
                           if (!q) return true;
                           return (u.email || '').toLowerCase().includes(q) || (u.phone || '').toLowerCase().includes(q);
@@ -1294,7 +1360,12 @@ window.SUPABASE_CONFIG = {
                           return (
                             <tr key={u.user_id} className="hover:bg-slate-50">
                               <td className="py-3 pr-3">
-                                <div className="font-bold text-slate-900">{u.email}</div>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="font-bold text-slate-900">{u.email}</span>
+                                  <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${u.app_origin === 'salao' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}`}>
+                                    {u.app_origin === 'salao' ? '💇 Salão' : '🏪 Loja'}
+                                  </span>
+                                </div>
                                 <div className="text-slate-500">{u.phone || 'Sem contacto'}</div>
                               </td>
                               <td className="py-3 pr-3 font-semibold text-slate-700">{u.plan}</td>
