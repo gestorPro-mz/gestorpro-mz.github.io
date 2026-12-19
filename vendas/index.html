@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GestorPro gestão de vendas</title>
+<meta name="theme-color" content="#0b1220">
+<style>
+/* Plano: azul-marinho profundo (cor da app) com brilho verde-água; fundo claro frio nas secções de leitura; botão WhatsApp em verde.
+   Layout: hero escuro com telemóvel animado, faixa de destaques, funções, captura real, passos, planos, dúvidas. Sem fontes nem bibliotecas externas. */
+:root{
+  --ink:#0b1220; --ink2:#334155; --mute:#475569; --bg:#eef3f8; --card:#ffffff; --line:#d3dce8;
+  --accent:#0f766e; --accent-d:#115e59; --accent-l:#2dd4bf; --soft:#ccfbf1; --wa:#15803d; --wa-d:#166534; --amber:#b45309; --amber-l:#fbbf24;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font);-webkit-text-size-adjust:100%}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance;letter-spacing:-.015em}
+p{margin:0}
+a{color:inherit}
+svg{flex:none}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:12px 24px;border-radius:14px;font-weight:800;font-size:17px;text-decoration:none;border:2px solid transparent;cursor:pointer;text-align:center}
+.btn:focus-visible,a:focus-visible,summary:focus-visible,button:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+.btn-main{background:var(--accent-l);color:#042f2e}
+.btn-main:hover{background:#5eead4}
+.btn-wa{background:var(--wa);color:#fff}
+.btn-wa:hover{background:var(--wa-d)}
+.btn-ghost{background:transparent;color:#fff;border-color:#64748b}
+.btn-ghost:hover{background:#fff;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:#fff;position:relative;z-index:2}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none}
+.brand i{width:34px;height:34px;border-radius:10px;background:var(--accent-l);color:var(--ink);display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900}
+.top .btn{min-height:44px;padding:8px 16px;font-size:15px;background:var(--wa);color:#fff;border-radius:12px}
+.hero{background:radial-gradient(900px 420px at 85% 10%,rgba(45,212,191,.22),transparent 60%),var(--ink);color:#fff;padding:26px 0 54px;overflow:hidden}
+.hero .wrap{display:grid;gap:34px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(45,212,191,.14);color:#99f6e4;border:1px solid rgba(45,212,191,.45);font-weight:800;font-size:14px;padding:7px 14px;border-radius:99px}
+.badge b{background:var(--accent-l);color:var(--ink);padding:2px 8px;border-radius:99px;font-size:13px}
+.hero h1{margin-top:16px;font-size:clamp(32px,8vw,56px);font-weight:900}
+.hero h1 em{font-style:normal;color:var(--accent-l)}
+.hero .lead{margin-top:16px;font-size:19px;color:#dbe4ef;max-width:32em}
+.hero .cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+.price-line{margin-top:20px;display:flex;flex-wrap:wrap;gap:8px}
+.price-line span{background:#17233a;border:1px solid #2b3b57;color:#e8eef7;padding:8px 14px;border-radius:12px;font-size:15px}
+.price-line b{color:#fff;font-size:17px}
+.hero .note{margin-top:12px;font-size:14px;color:#c3cfdf}
+
+/* telemóvel animado */
+.stage{display:grid;justify-items:center;gap:14px}
+.phone{width:min(300px,86vw);background:#020617;border-radius:38px;padding:11px;border:1px solid #2b3b57;box-shadow:0 30px 60px -20px rgba(0,0,0,.65),0 0 0 6px rgba(45,212,191,.07)}
+.screen{position:relative;background:#f8fafc;color:var(--ink);border-radius:28px;height:500px;overflow:hidden;display:flex;flex-direction:column}
+.notch{height:22px;background:#f8fafc;display:grid;place-items:center}
+.notch i{width:70px;height:6px;border-radius:9px;background:#cbd5e1}
+.apphead{background:var(--ink);color:#fff;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:14px}
+.apphead span{font-size:10px;font-weight:700;color:#99f6e4;background:rgba(45,212,191,.15);padding:3px 8px;border-radius:99px}
+.tabs{display:flex;background:var(--ink);padding:0 6px 8px;gap:4px}
+.tabs b{flex:1;text-align:center;font-size:11px;font-weight:700;color:#aab8cc;padding:7px 2px;border-radius:9px}
+.tabs b.on{background:#fff;color:var(--ink)}
+.slides{position:relative;flex:1}
+.slide{position:absolute;inset:0;padding:14px 13px;display:none;flex-direction:column;gap:9px}
+.slide.on{display:flex}
+.st{font-weight:800;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.st small{font-size:10px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--soft);color:var(--accent-d)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:10px 11px;font-size:13px}
+.row b{font-weight:700}
+.row small{display:block;color:var(--mute);font-size:11px}
+.pill{font-size:11px;font-weight:800;padding:5px 10px;border-radius:99px;white-space:nowrap}
+.ok{background:#dcfce7;color:#166534}
+.low{background:#fef3c7;color:#92400e}
+.sum{margin-top:auto;display:flex;justify-content:space-between;font-weight:900;font-size:17px;padding:2px 3px}
+.bigbtn{position:relative;text-align:center;font-weight:800;font-size:14px;padding:13px;border-radius:12px;background:var(--accent);color:#fff}
+.bigbtn.wa{background:var(--wa)}
+.ring{position:absolute;right:16px;top:50%;width:26px;height:26px;margin-top:-13px;border-radius:50%;border:3px solid #fff;opacity:0}
+.slide.on .ring{animation:tap 1.1s ease-out 2.9s infinite}
+.toast{background:#052e16;color:#bbf7d0;font-size:12px;font-weight:700;padding:9px 12px;border-radius:10px;text-align:center}
+.doc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.doc h4{margin:0;font-size:13px;letter-spacing:.04em}
+.doc .l{display:flex;justify-content:space-between;color:var(--ink2)}
+.doc .t{display:flex;justify-content:space-between;font-weight:900;font-size:15px;border-top:1px dashed var(--line);padding-top:8px;margin-top:2px}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.cards div{border-radius:10px;padding:8px 7px;font-size:10px;font-weight:700}
+.cards b{display:block;font-size:12px;margin-top:2px}
+.c1{background:#dcfce7;color:#166534}.c2{background:#fee2e2;color:#991b1b}.c3{background:#e2e8f0;color:var(--ink)}
+.chips{display:flex;gap:5px}
+.chips i{font-style:normal;font-size:10px;font-weight:800;padding:4px 8px;border-radius:7px;background:#e2e8f0;color:var(--ink)}
+.chips i.w{background:#dcfce7;color:#166534}
+.slide.on .it{animation:pop .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*.6s)}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes tap{0%{opacity:.95;transform:scale(.5)}100%{opacity:0;transform:scale(1.7)}}
+.dots{display:flex;gap:8px;align-items:center}
+.dots button{width:44px;height:44px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;padding:0}
+.dots button i{display:block;width:10px;height:10px;border-radius:50%;background:#51627f;transition:width .25s,background .25s}
+.dots button[aria-current="true"] i{width:26px;border-radius:9px;background:var(--accent-l)}
+.stage .cap{font-size:13px;color:#c3cfdf;text-align:center}
+@media (min-width:880px){.hero .wrap{grid-template-columns:1.15fr .85fr}.hero{padding:44px 0 72px}}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#topo"><i>GP</i>GestorPro</a>
+    <a class="btn" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20saber%20mais%20sobre%20o%20GestorPro">Falar no WhatsApp</a>
+  </div>
+</header>
+
+<main id="topo">
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <span class="badge"><b>GRÁTIS</b> Teste por 2 horas</span>
+      <h1>Controle o <em>stock</em> e as <em>vendas</em> da sua loja no telemóvel</h1>
+      <p class="lead">Cada venda regista-se sozinha, o stock desce automaticamente e a fatura proforma segue para o cliente por WhatsApp. Sem papel e sem cadernos.</p>
+      <div class="cta">
+        <a class="btn btn-main" href="https://gestorpro-mz.github.io">Testar grátis por 2 horas</a>
+        <a class="btn btn-ghost" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20saber%20mais%20sobre%20o%20GestorPro">Falar no WhatsApp</a>
+      </div>
+      <p class="note">Crie a conta e comece agora. Não precisa de cartão.</p>
+      <div class="price-line" aria-label="Preços depois do teste">
+        <span><b>199 MT</b> por mês</span>
+        <span><b>499 MT</b> por ano</span>
+        <span><b>1.500 MT</b> vitalício</span>
+      </div>
+    </div>
+
+    <div class="stage">
+      <div class="phone" id="demo" data-step="0" role="group" aria-label="Demonstração animada da app em uso, com dados de exemplo">
+        <div class="screen">
+          <div class="notch" aria-hidden="true"><i></i></div>
+          <div class="apphead"><span style="background:none;padding:0;color:#fff;font-size:14px">GestorPro</span><span>Licença ativa</span></div>
+          <div class="tabs" aria-hidden="true"><b class="on">Estoque</b><b>Venda</b><b>Proforma</b><b>Caixa</b></div>
+          <div class="slides">
+
+            <div class="slide on" data-slide="0">
+              <div class="st">Estoque &amp; Catálogo <small>Exemplo</small></div>
+              <div class="row it" style="--i:0"><div><b>Arroz 25 kg</b><small>Atual: 24 un · Mínimo: 10</small></div><span class="pill ok">Em stock</span></div>
+              <div class="row it" style="--i:1"><div><b>Óleo 5 L</b><small>Atual: 3 un · Mínimo: 5</small></div><span class="pill low">+ Repor</span></div>
+              <div class="row it" style="--i:2"><div><b>Açúcar 10 kg</b><small>Atual: 12 un · Mínimo: 6</small></div><span class="pill ok">Em stock</span></div>
+              <div class="row it" style="--i:3"><div><b>Sabão em barra</b><small>Atual: 40 un · Mínimo: 15</small></div><span class="pill ok">Em stock</span></div>
+              <div class="toast it" style="--i:4;margin-top:auto">Aviso automático quando o stock está baixo</div>
+            </div>
+
+            <div class="slide" data-slide="1">
+              <div class="st">Nova venda <small>Exemplo</small></div>
+              <div class="row it" style="--i:0"><div><b>Arroz 25 kg</b><small>1 × 1.450 MT</small></div><b>1.450 MT</b></div>
+              <div class="row it" style="--i:1"><div><b>Óleo 5 L</b><small>2 × 620 MT</small></div><b>1.240 MT</b></div>
+              <div class="row it" style="--i:2"><div><b>Açúcar 10 kg</b><small>1 × 780 MT</small></div><b>780 MT</b></div>
+              <div class="sum it" style="--i:3"><span>Total</span><span>3.470 MT</span></div>
+              <div class="bigbtn it" style="--i:3.5">Fechar venda<span class="ring"></span></div>
+              <div class="toast it" style="--i:5.6">Venda registada. Stock atualizado.</div>
+            </div>
+
+            <div class="slide" data-slide="2">
+              <div class="st">Fatura Proforma <small>Exemplo</small></div>
+              <div class="doc it" style="--i:0">
+                <h4>PROFORMA Nº 000001</h4>
+                <div class="l"><span>Arroz 25 kg × 1</span><span>1.450,00</span></div>
+                <div class="l"><span>Óleo 5 L × 2</span><span>1.240,00</span></div>
+                <div class="l"><span>Açúcar 10 kg × 1</span><span>780,00</span></div>
+                <div class="t"><span>Total</span><span>3.470,00 MT</span></div>
+              </div>
+              <div class="bigbtn wa it" style="--i:2;margin-top:auto">Enviar por WhatsApp<span class="ring"></span></div>
+              <div class="toast it" style="--i:5">Proforma enviada ao cliente</div>
+            </div>
+
+            <div class="slide" data-slide="3">
+              <div class="st">Caixa &amp; Histórico <small>Exemplo</small></div>
+              <div class="cards it" style="--i:0">
+                <div class="c1">Entradas<b>+3.470</b></div>
+                <div class="c2">Saídas<b>−200</b></div>
+                <div class="c3">Saldo<b>3.270 MT</b></div>
+              </div>
+              <div class="row it" style="--i:1"><div><b>VD-2026-0003</b><small>Cliente Balcão · Numerário</small></div><b>3.470 MT</b></div>
+              <div class="chips it" style="--i:2"><i>Recibo</i><i class="w">WhatsApp</i><i>Anular</i></div>
+              <div class="row it" style="--i:3"><div><b>Despesa: transporte</b><small>M-Pesa</small></div><b style="color:#991b1b">−200 MT</b></div>
+              <div class="toast it" style="--i:4;margin-top:auto">Tudo guardado e sempre à vista</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+      <div class="dots" role="group" aria-label="Escolher ecrã da demonstração">
+        <button type="button" data-go="0" aria-label="Estoque" aria-current="true"><i></i></button>
+        <button type="button" data-go="1" aria-label="Nova venda"><i></i></button>
+        <button type="button" data-go="2" aria-label="Fatura proforma"><i></i></button>
+        <button type="button" data-go="3" aria-label="Caixa"><i></i></button>
+      </div>
+      <p class="cap">Demonstração ilustrativa, com dados de exemplo.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.strip{background:var(--accent-l);color:#042f2e}
+.strip .wrap{display:grid;gap:0;grid-template-columns:1fr}
+.strip div{padding:16px 0;display:flex;gap:12px;align-items:center;border-bottom:1px solid rgba(4,47,46,.18);font-weight:700}
+.strip div:last-child{border-bottom:0}
+.strip b{font-size:20px;font-weight:900;display:block;line-height:1.1}
+.strip svg{width:30px;height:30px}
+@media (min-width:800px){.strip .wrap{grid-template-columns:repeat(3,1fr);gap:20px}.strip div{border-bottom:0;padding:20px 0}}
+</style>
+<section class="strip" aria-label="Destaques">
+  <div class="wrap">
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span><b>2 horas grátis</b>Teste tudo antes de pagar</span></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg><span><b>Instala pelo navegador</b>Sem Play Store e sem custo</span></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span><b>Pague pelo WhatsApp</b>Libertamos a sua conta</span></div>
+  </div>
+</section>
+
+<style>
+.sec{padding:60px 0}
+.sec h2{font-size:clamp(27px,5.4vw,40px);font-weight:900}
+.sec .sub{margin-top:10px;color:var(--mute);max-width:36em;font-size:18px}
+.grid{margin-top:30px;display:grid;gap:14px;grid-template-columns:1fr}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px}
+.feat .ic{width:48px;height:48px;border-radius:14px;background:var(--ink);color:var(--accent-l);display:grid;place-items:center}
+.feat h3{margin-top:14px;font-size:20px}
+.feat p{margin-top:6px;color:var(--ink2);font-size:17px}
+@media (min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+@media (min-width:960px){.grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+<section class="sec" id="funcoes">
+  <div class="wrap">
+    <h2>Tudo o que a sua loja precisa num só lugar</h2>
+    <p class="sub">Feito para quem vende todos os dias e quer saber, a qualquer hora, o que entrou, o que saiu e quanto há em caixa.</p>
+    <div class="grid">
+      <article class="feat">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div>
+        <h3>Resumo diário</h3>
+        <p>Veja logo ao abrir o que vendeu hoje e como está o negócio, sem somar à mão.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>
+        <h3>Stock e catálogo</h3>
+        <p>Cadastre produtos com preço e quantidade e organize por categorias que você mesmo cria.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.1a2 2 0 0 0 2-1.5L21 8H6"/></svg></div>
+        <h3>Venda com baixa automática</h3>
+        <p>Ao fechar a venda, o stock desce sozinho. Nunca mais vende o que já não tem.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg></div>
+        <h3>Fatura proforma</h3>
+        <p>Emita uma proforma profissional em segundos e entregue ao cliente na hora.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 10v5M18 10v5"/></svg></div>
+        <h3>Controlo do caixa</h3>
+        <p>Registe entradas e saídas do dia, em numerário, M-Pesa ou e-Mola, e veja o saldo do caixa.</p>
+      </article>
+      <article class="feat">
+        <div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.7-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg></div>
+        <h3>Histórico e WhatsApp</h3>
+        <p>Todas as vendas ficam guardadas. Emita o recibo, anule uma venda e envie ao cliente pelo WhatsApp.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<style>
+.peek{padding:8px 0 60px}
+.shot{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -22px rgba(11,18,32,.45)}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:12px 16px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+.peek h2{font-size:clamp(25px,5vw,34px);font-weight:900}
+.peek .sub{margin:8px 0 22px;color:var(--mute);max-width:36em;font-size:18px}
+</style>
+<section class="peek" id="app">
+  <div class="wrap">
+    <h2>A app por dentro, no computador também</h2>
+    <p class="sub">Funciona no telemóvel e no computador. Cada venda fica registada, com recibo, envio por WhatsApp e o caixa sempre à vista.</p>
+    <figure class="shot">
+      <img src="app-caixa.webp" width="1000" height="412" loading="lazy" decoding="async" alt="Ecrã Caixa e Histórico do GestorPro com o histórico de vendas, botões de recibo, WhatsApp e anular, e os totais de entradas e saídas do caixa">
+      <figcaption>Caixa e histórico de vendas. Ecrã com dados de exemplo.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<style>
+.how{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps{margin:30px 0 0;padding:0;list-style:none;display:grid;gap:14px;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start;background:var(--bg);border-radius:16px;padding:18px}
+.steps li::before{content:counter(s);flex:none;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--accent-l);font-weight:900;font-size:18px;display:grid;place-items:center}
+.steps b{display:block;font-size:19px}
+.steps span{color:var(--ink2);font-size:17px}
+@media (min-width:760px){.steps{grid-template-columns:repeat(3,1fr)}}
+.install{margin-top:18px;display:grid;gap:12px}
+.install div{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;font-size:17px}
+.install b{display:block;margin-bottom:4px;font-size:18px}
+@media (min-width:760px){.install{grid-template-columns:1fr 1fr}}
+</style>
+<section class="sec how" id="como">
+  <div class="wrap">
+    <h2>Comece em três passos</h2>
+    <ol class="steps">
+      <li><div><b>Toque em “Testar grátis”</b><span>A app abre no navegador do telemóvel.</span></div></li>
+      <li><div><b>Crie a sua conta</b><span>Tem 2 horas para experimentar tudo, com os seus próprios produtos.</span></div></li>
+      <li><div><b>Gostou? Escolha o plano</b><span>Fale connosco no WhatsApp e a sua conta fica liberada.</span></div></li>
+    </ol>
+    <div class="install">
+      <div><b>No Android</b>Abra o link no Chrome e toque em “Instalar Aplicativo”. O ícone fica no ecrã inicial, como qualquer app.</div>
+      <div><b>No iPhone</b>Abra o link no Safari, toque em Partilhar e escolha “Adicionar ao ecrã principal”.</div>
+    </div>
+  </div>
+</section>
+
+<style>
+.plans{margin-top:32px;display:grid;gap:18px}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:6px}
+.plan.best{background:var(--ink);color:#fff;border:2px solid var(--accent-l);position:relative}
+.plan .tag{position:absolute;top:-14px;left:22px;background:var(--accent-l);color:#042f2e;font-size:13px;font-weight:900;padding:5px 14px;border-radius:99px}
+.plan h3{font-size:20px}
+.price{font-size:46px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.price small{font-size:17px;font-weight:700;color:var(--mute);margin-left:6px;letter-spacing:0}
+.plan.best .price small{color:#c3cfdf}
+.plan p{color:var(--ink2);font-size:17px}
+.plan.best p{color:#dbe4ef}
+.plan .btn{margin-top:16px}
+@media (min-width:760px){.plans{grid-template-columns:repeat(3,1fr);align-items:stretch}}
+.free{margin-top:24px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f;border-radius:14px;padding:14px 18px;font-weight:700;font-size:17px}
+.sec .fine{margin-top:14px;font-size:15px;color:var(--mute)}
+</style>
+<section class="sec" id="planos">
+  <div class="wrap">
+    <h2>Planos simples, em meticais</h2>
+    <p class="sub">Comece com o teste grátis de 2 horas. Só paga se o sistema servir ao seu negócio.</p>
+    <p class="free">Teste grátis por 2 horas. Depois, escolha um plano e continue.</p>
+    <div class="plans">
+      <article class="plan">
+        <h3>Mensal</h3>
+        <div class="price">199<small>MT / mês</small></div>
+        <p>Para começar sem compromisso longo.</p>
+        <a class="btn btn-wa" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20o%20plano%20mensal%20do%20GestorPro">Quero o mensal</a>
+      </article>
+      <article class="plan best">
+        <span class="tag">Mais escolhido</span>
+        <h3>Anual</h3>
+        <div class="price">499<small>MT / ano</small></div>
+        <p>Um ano inteiro de uso por um valor fixo.</p>
+        <a class="btn btn-wa" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20o%20plano%20anual%20do%20GestorPro">Quero o anual</a>
+      </article>
+      <article class="plan">
+        <h3>Vitalício</h3>
+        <div class="price">1.500<small>MT, uma vez</small></div>
+        <p>Pague uma só vez e use sem renovar.</p>
+        <a class="btn btn-wa" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20o%20plano%20vital%C3%ADcio%20do%20GestorPro">Quero o vitalício</a>
+      </article>
+    </div>
+    <p class="fine">Depois do teste grátis a conta fica bloqueada até o pagamento ser confirmado. A liberação é feita por nós, pelo WhatsApp.</p>
+  </div>
+</section>
+
+<style>
+.faq{background:#fff;border-top:1px solid var(--line)}
+.faq details{border:1px solid var(--line);border-radius:14px;padding:0 18px;background:var(--bg);margin-top:10px}
+.faq summary{cursor:pointer;font-weight:800;font-size:18px;padding:16px 0;min-height:52px;display:flex;align-items:center}
+.faq details p{padding:0 0 16px;color:var(--ink2);font-size:17px}
+.final{background:radial-gradient(700px 300px at 50% 0%,rgba(45,212,191,.2),transparent 65%),var(--ink);color:#fff;text-align:center;padding:60px 0}
+.final h2{font-size:clamp(28px,5.5vw,40px);font-weight:900}
+.final p{margin:12px auto 0;color:#dbe4ef;max-width:30em;font-size:18px}
+.final .cta{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+footer{background:#020617;color:#c3cfdf;padding:28px 0;font-size:15px}
+footer .wrap{display:grid;gap:4px}
+footer b{color:#fff}
+.dock{display:none}
+@media (max-width:759px){
+  body{padding-bottom:78px}
+  .dock{display:grid;grid-template-columns:1.3fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:5;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:rgba(11,18,32,.96);border-top:1px solid #2b3b57}
+  .dock .btn{min-height:50px;padding:8px 10px;font-size:15px}
+}
+</style>
+<section class="sec faq" id="duvidas">
+  <div class="wrap">
+    <h2>Dúvidas frequentes</h2>
+    <details><summary>Preciso de baixar na loja de aplicações?</summary><p>Não. A app abre e instala-se pelo navegador do telemóvel, sem Play Store e sem custo.</p></details>
+    <details><summary>O teste grátis tem custo?</summary><p>Não. Crie a conta e use durante 2 horas. Passado esse tempo, a conta fica bloqueada até escolher um plano.</p></details>
+    <details><summary>Como pago e como libero a conta?</summary><p>Fale connosco no WhatsApp, escolha o plano e combine o pagamento. Depois de confirmado, libertamos a sua conta.</p></details>
+    <details><summary>Posso usar nos meus produtos e com os meus dados?</summary><p>Sim. Cada negócio regista os seus próprios produtos, categorias e clientes.</p></details>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <h2>Pronto para organizar a sua loja?</h2>
+    <p>Experimente agora. Em 2 horas já terá visto como o stock e as vendas ficam sob controlo.</p>
+    <div class="cta">
+      <a class="btn btn-main" href="https://gestorpro-mz.github.io">Testar grátis por 2 horas</a>
+      <a class="btn btn-ghost" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20saber%20mais%20sobre%20o%20GestorPro">Falar no WhatsApp</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <b>GestorPro, por Grupo Loforte Multiservice</b>
+    <span>Chimoio, Moçambique</span>
+    <span>WhatsApp: +258 84 952 0340</span>
+  </div>
+</footer>
+
+<div class="dock">
+  <a class="btn btn-main" href="https://gestorpro-mz.github.io">Testar grátis</a>
+  <a class="btn btn-wa" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20quero%20saber%20mais%20sobre%20o%20GestorPro">WhatsApp</a>
+</div>
+
+<script>
+(function(){
+  var phone=document.getElementById('demo'); if(!phone) return;
+  var slides=phone.querySelectorAll('.slide'), tabs=phone.querySelectorAll('.tabs b'), dots=document.querySelectorAll('.dots button');
+  var n=slides.length, cur=0, timer=null;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function show(k){
+    cur=k;
+    for(var i=0;i<n;i++){
+      slides[i].classList.toggle('on',i===k);
+      tabs[i].classList.toggle('on',i===k);
+      if(dots[i]) dots[i].setAttribute('aria-current',i===k?'true':'false');
+    }
+  }
+  function start(){ stop(); if(reduce||document.hidden) return; timer=setInterval(function(){show((cur+1)%n)},6500); }
+  function stop(){ if(timer){clearInterval(timer);timer=null;} }
+  for(var i=0;i<dots.length;i++){ (function(k){ dots[k].addEventListener('click',function(){show(k);start();}); })(i); }
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) stop(); else start(); });
+  start();
+})();
+</script>
+</body>
+</html>
