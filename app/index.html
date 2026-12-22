@@ -171,7 +171,7 @@ dialog .bt{width:100%;margin-top:10px}
 <script>
 (function(){
   var q=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))},$=function(i){return document.getElementById(i)};
-  var pr=null,done=false,ua=navigator.userAgent;
+  var pr=null,done=false,ua=navigator.userAgent,volta=/[?&]chrome=1/.test(location.search);
   var ios=/iPhone|iPad|iPod/.test(ua),inapp=/; wv\)|FBAN|FBAV|Instagram/.test(ua);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(function(){});
   function label(t){q('.js-inst span').forEach(function(e){e.textContent=t})}
@@ -180,14 +180,14 @@ dialog .bt{width:100%;margin-top:10px}
   function help(){
     var st;
     if(ios)st=['Abra esta página no Safari.','Toque no botão Partilhar.','Escolha "Adicionar ao ecrã principal".','Toque em Adicionar.'];
-    else if(inapp){st=['Toque em "Abrir no Chrome".','No Chrome, toque outra vez em Instalar.'];$('chrome').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';$('chrome').hidden=false}
-    else st=['Toque nos três pontinhos (⋮) no canto do Chrome.','Escolha "Instalar app" ou "Adicionar ao ecrã principal".','Confirme em Instalar.','Abra o GestorPro pelo ícone.'];
+    else if(inapp){st=['Toque em "Abrir no Chrome".','No Chrome, toque em "Instalar agora".'];$('chrome').href='intent://'+location.host+location.pathname+'?chrome=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(new URL('./usar.html',location.href).href)+';end';$('chrome').hidden=false}
+    else st=['Já tem um GestorPro neste telemóvel? O Chrome não instala o segundo. Toque em "Usar sem instalar", aqui em baixo.','Se não tem, toque nos três pontinhos (⋮) no canto do Chrome.','Escolha "Instalar app" ou "Adicionar ao ecrã principal".','Confirme em Instalar.'];
     $('dl').textContent='';st.forEach(function(t){var l=document.createElement('li');l.textContent=t;$('dl').appendChild(l)});
     $('dlg').showModal();
   }
   async function inst(){
     if(done){location.href='./usar.html';return}
-    if(!pr&&!ios&&!inapp){label('Um momento…');for(var i=0;i<15&&!pr;i++)await new Promise(function(r){setTimeout(r,100)});label('Instalar')}
+    if(!pr&&!ios&&!inapp){label('Um momento…');for(var i=0;i<40&&!pr;i++)await new Promise(function(r){setTimeout(r,100)});label(volta?'Instalar agora':'Instalar')}
     if(!pr)return help();
     var p=pr;pr=null;
     try{p.prompt();if((await p.userChoice).outcome==='accepted'){done=true;label('Abrir o GestorPro')}}catch(e){help()}
@@ -198,6 +198,7 @@ dialog .bt{width:100%;margin-top:10px}
     var f=document.createElement('iframe');f.src='https://www.youtube-nocookie.com/embed/iS3BHFcSMdQ?autoplay=1&playsinline=1&rel=0';f.title='Como usar o GestorPro';f.allow='autoplay; encrypted-media; fullscreen; picture-in-picture';f.allowFullscreen=true;f.referrerPolicy='strict-origin-when-cross-origin';
     d.appendChild(f);b.replaceWith(d);
   }
+  if(volta&&!inapp)label('Instalar agora');
   q('.js-inst').forEach(function(b){b.addEventListener('click',inst)});
   q('.js-video').forEach(function(b){b.addEventListener('click',function(){play();$('video').scrollIntoView()})});
   q('.js-play').forEach(function(b){b.addEventListener('click',play)});
