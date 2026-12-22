@@ -92,6 +92,9 @@ dialog::backdrop{background:rgba(22,40,74,.72)}
 dialog h2{font-size:25px}
 dialog ol{padding-left:22px;margin:14px 0 20px;line-height:1.7}
 dialog .bt{width:100%;margin-top:10px}
+dialog [hidden]{display:none!important}
+#esp progress{width:100%;height:12px;margin:14px 0 6px;accent-color:#10b981}
+#ja{margin-top:16px;font-size:15px}
 [hidden]{display:none!important}
 @media(min-width:820px){
  body{padding-bottom:0}.fixo{display:none}
@@ -167,7 +170,7 @@ dialog .bt{width:100%;margin-top:10px}
 </main>
 <footer><div class="w">GestorPro é um produto do Grupo Loforte Multiservice, Chimoio, Moçambique. <a href="https://wa.me/258849520340" target="_blank" rel="noopener">WhatsApp +258 84 952 0340</a></div></footer>
 <div class="fixo"><a class="bt b wa" href="https://wa.me/258849520340?text=Ol%C3%A1%2C%20tenho%20uma%20d%C3%BAvida%20sobre%20o%20aplicativo%20GestorPro" target="_blank" rel="noopener" aria-label="Tirar dúvidas no WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.700-.1-2.800-.9-5.300-3.200-6.500-5.700-.6-1.200-.4-2.500.5-3.400.300-.300.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 1.900c.1.200.1.400 0 .5l-.7 1c.7 1.400 1.800 2.400 3.200 3l1-1.100c.2-.2.4-.2.6-.1l1.900.9c.3.1.5.2.5.4.1.300.1.700 0 1.300z"/></svg></a><button class="bt b js-video" type="button">Ver vídeo</button><button class="bt js-inst" type="button"><span>Instalar</span></button></div>
-<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Como instalar</h2><ol id="dl"></ol><a class="bt" id="chrome" hidden>Abrir no Chrome</a><a class="bt b" href="./usar.html">Usar sem instalar</a><button class="bt b" type="button" id="dx">Fechar</button></dialog>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">Como instalar</h2><div id="esp" hidden><p>Fique nesta página. O Chrome precisa de cerca de 30 segundos para libertar a instalação.</p><progress id="barra" max="40" value="0" aria-label="A preparar a instalação"></progress></div><ol id="dl"></ol><button class="bt" type="button" id="ja1" hidden>Instalar agora</button><a class="bt" id="chrome" hidden>Abrir no Chrome</a><p id="ja" hidden>Se o GestorPro já está neste telemóvel, abra-o pelo ícone. Também pode usar a app aqui no navegador.</p><a class="bt b" id="sem" href="./usar.html" hidden>Usar sem instalar</a><button class="bt b" type="button" id="dx">Fechar</button></dialog>
 <script>
 (function(){
   var q=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))},$=function(i){return document.getElementById(i)};
@@ -175,22 +178,38 @@ dialog .bt{width:100%;margin-top:10px}
   var ios=/iPhone|iPad|iPod/.test(ua),inapp=/; wv\)|FBAN|FBAV|Instagram/.test(ua);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(function(){});
   function label(t){q('.js-inst span').forEach(function(e){e.textContent=t})}
-  addEventListener('beforeinstallprompt',function(e){e.preventDefault();pr=e});
-  addEventListener('appinstalled',function(){done=true;pr=null;label('Abrir o GestorPro')});
-  function help(){
-    var st;
-    if(ios)st=['Abra esta página no Safari.','Toque no botão Partilhar.','Escolha "Adicionar ao ecrã principal".','Toque em Adicionar.'];
-    else if(inapp){st=['Toque em "Abrir no Chrome".','No Chrome, toque em "Instalar agora".'];$('chrome').href='intent://'+location.host+location.pathname+'?chrome=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(new URL('./usar.html',location.href).href)+';end';$('chrome').hidden=false}
-    else st=['Já tem um GestorPro neste telemóvel? O Chrome não instala o segundo. Toque em "Usar sem instalar", aqui em baixo.','Se não tem, toque nos três pontinhos (⋮) no canto do Chrome.','Escolha "Instalar app" ou "Adicionar ao ecrã principal".','Confirme em Instalar.'];
-    $('dl').textContent='';st.forEach(function(t){var l=document.createElement('li');l.textContent=t;$('dl').appendChild(l)});
-    $('dlg').showModal();
+  var android=/Android/.test(ua),outro=android&&/SamsungBrowser|Firefox|OPR\/|OPT\/|Opera|MiuiBrowser|UCBrowser|EdgA|DuckDuckGo|HuaweiBrowser|PHX\//.test(ua);
+  // O Chrome só envia beforeinstallprompt depois de um toque e de ~30 s na página
+  // (web.dev/articles/install-criteria). Esperamos até ESPERA segundos antes de dar as instruções manuais.
+  var ESPERA=40,relogio=null;
+  function vis(id,v){$(id).hidden=!v}
+  function parar(){clearInterval(relogio);relogio=null}
+  function ecra(titulo,passos,v){
+    $('dt').textContent=titulo;$('dl').textContent='';
+    passos.forEach(function(t){var l=document.createElement('li');l.textContent=t;$('dl').appendChild(l)});
+    vis('dl',passos.length>0);['esp','ja1','chrome','ja','sem'].forEach(function(i){vis(i,v.indexOf(i)>=0)});
+    if(!$('dlg').open)$('dlg').showModal();
   }
+  function linkChrome(){$('chrome').href='intent://'+location.host+location.pathname+'?chrome=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(new URL('./usar.html',location.href).href)+';end'}
+  function pronto(){parar();ecra('Já pode instalar',[],['ja1'])}
+  function manual(){
+    parar();
+    var v=['ja','sem'];if(android&&!volta){linkChrome();v.push('chrome')}
+    ecra('Instale pelo menu',['Toque nos três pontinhos (⋮) no canto do Chrome.','Escolha "Instalar app" ou "Adicionar ao ecrã principal".','Confirme em Instalar.'],v);
+  }
+  function esperar(){
+    var ini=Date.now();$('barra').value=0;ecra('A preparar a instalação',[],['esp']);parar();
+    relogio=setInterval(function(){var t=(Date.now()-ini)/1000;$('barra').value=t;if(t>=ESPERA)manual()},250);
+  }
+  addEventListener('beforeinstallprompt',function(e){e.preventDefault();pr=e;if($('dlg').open&&!$('esp').hidden||$('dlg').open&&!$('sem').hidden)pronto()});
+  addEventListener('appinstalled',function(){done=true;pr=null;parar();if($('dlg').open)$('dlg').close();label('Abrir o GestorPro')});
   async function inst(){
     if(done){location.href='./usar.html';return}
-    if(!pr&&!ios&&!inapp){label('Um momento…');for(var i=0;i<40&&!pr;i++)await new Promise(function(r){setTimeout(r,100)});label(volta?'Instalar agora':'Instalar')}
-    if(!pr)return help();
+    if(ios)return ecra('Como instalar',['Abra esta página no Safari.','Toque no botão Partilhar.','Escolha "Adicionar ao ecrã principal".','Toque em Adicionar.'],['sem']);
+    if(inapp||outro){linkChrome();return ecra('Abra no Chrome',['Toque em "Abrir no Chrome".','No Chrome, toque em "Instalar agora".'],['chrome'])}
+    if(!pr)return esperar();
     var p=pr;pr=null;
-    try{p.prompt();if((await p.userChoice).outcome==='accepted'){done=true;label('Abrir o GestorPro')}}catch(e){help()}
+    try{p.prompt();var ok=(await p.userChoice).outcome==='accepted';if($('dlg').open)$('dlg').close();if(ok){done=true;label('Abrir o GestorPro')}}catch(e){manual()}
   }
   function play(){
     var b=document.querySelector('.js-play');if(!b)return;
@@ -199,6 +218,8 @@ dialog .bt{width:100%;margin-top:10px}
     d.appendChild(f);b.replaceWith(d);
   }
   if(volta&&!inapp)label('Instalar agora');
+  $('ja1').addEventListener('click',inst);
+  $('dlg').addEventListener('close',parar);
   q('.js-inst').forEach(function(b){b.addEventListener('click',inst)});
   q('.js-video').forEach(function(b){b.addEventListener('click',function(){play();$('video').scrollIntoView()})});
   q('.js-play').forEach(function(b){b.addEventListener('click',play)});
